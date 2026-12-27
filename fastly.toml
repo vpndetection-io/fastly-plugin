@@ -1,0 +1,57 @@
+# https://www.fastly.com/documentation/reference/compute/fastly-toml
+manifest_version = 3
+name = "vpndetection"
+description = "Asks VPNDetection what each visitor is behind, and refuses or marks VPNs, Tor and proxies."
+language = "javascript"
+authors = ["support@vpndetection.io"]
+
+[scripts]
+build = "npm run build"
+post_init = "npm install"
+
+# What the first `fastly compute publish` creates, asking for what only you know.
+[setup.backends.origin]
+description = "Your site: the hostname of the server behind Fastly"
+address = "www.example.com"
+port = 443
+
+[setup.backends.vpndetection]
+description = "The VPNDetection API: keep the address and the port"
+address = "api.vpndetection.io"
+port = 443
+
+[setup.secret_stores.vpndetection_secrets]
+description = "Your VPNDetection API key"
+
+[setup.secret_stores.vpndetection_secrets.entries.VPNDETECTION_API_KEY]
+description = "Your VPNDetection API key, from app.vpndetection.io: free, with no card"
+
+[setup.config_stores.vpndetection]
+description = "What the service does with the visitors it looks up: README.md, Settings"
+
+[setup.config_stores.vpndetection.items.BLOCK]
+description = "Whom to act on: vpn and tor work on any key, and README.md lists the rest"
+value = "vpn,tor"
+
+[setup.config_stores.vpndetection.items.ACTION]
+description = "block refuses them, and log lets them through marked"
+value = "block"
+
+# `fastly compute serve`, on your own machine.
+[local_server.backends.origin]
+url = "https://www.example.com"
+override_host = "www.example.com"
+
+[local_server.backends.vpndetection]
+url = "https://api.vpndetection.io"
+
+[[local_server.secret_stores.vpndetection_secrets]]
+key = "VPNDETECTION_API_KEY"
+env = "VPNDETECTION_API_KEY"
+
+[local_server.config_stores.vpndetection]
+format = "inline-toml"
+
+[local_server.config_stores.vpndetection.contents]
+BLOCK = "vpn,tor"
+ACTION = "block"
