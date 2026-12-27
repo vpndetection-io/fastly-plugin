@@ -27,7 +27,9 @@ The first `publish` asks what only you know:
 | `VPNDETECTION_API_KEY` | your key |
 | `BLOCK` and `ACTION` | what it suggests, for now |
 
-It ends with a domain. Your site is behind it, so open it once as you are and once over a VPN. When both look right, point your own domain at the service. Then have your server accept connections from Fastly alone, or people can walk around the check.
+It ends with a domain. Your site is behind it, so open it once as you are and once over a VPN. When both look right, point your own domain at the service.
+
+Then close the way around it. Whoever reaches your server directly skips the check and can write the header below themselves. Fastly's published addresses aren't enough to tell, since every Fastly customer shares them, so have the `origin` backend show your server a client certificate and refuse anybody without it.
 
 If `publish` stops at `Your current plan doesn't include Compute`, the third thing on the list above is missing.
 
@@ -39,6 +41,9 @@ A magazine gives everybody three free articles a month and counts them by addres
 function free_articles(): int
 {
     $record = json_decode($_SERVER['HTTP_X_VPNDETECTION'] ?? 'null', true);
+    if ($record === null) {
+        return 1; // no header: nobody told us about this one
+    }
     $visitor = $record['result'] ?? null;
     if ($visitor === null || ($visitor['is_relay'] ?? false)) {
         return 3;
@@ -50,9 +55,9 @@ function free_articles(): int
 }
 ```
 
-Your server gets the header `X-VPNDetection` with JSON in it. Beside `result`, the [API's answer](https://docs.vpndetection.io/api?utm_source=readme&utm_medium=referral&utm_campaign=fastly-plugin), there are `ip`, `matched` and `signals` for whether the visitor fits `BLOCK`, and `error` when no answer came. Whatever a visitor sends under that name, or one that PHP takes for the same, is deleted first.
+Your server gets the header `X-VPNDetection` with JSON in it. Beside `result`, the [API's answer](https://docs.vpndetection.io/api?utm_source=readme&utm_medium=referral&utm_campaign=fastly-plugin), there are `ip`, `matched` and `signals` for whether the visitor fits `BLOCK`, and `error` when no answer came. Whatever a visitor sends under that name, or one that PHP takes for the same, is deleted first. The visitor's own address is in `Fastly-Client-IP`, and last in `X-Forwarded-For`.
 
-**A page that carries the header isn't cached by Fastly**, because the next reader would get a page made for this one. Images, scripts, stylesheets and fonts go without the header and are cached as your server says. If you only refuse visitors and never read the header, set `FORWARD` to `false`, and pages are cached again too.
+**A page that carries the header isn't cached by Fastly**, because the next reader would get a page made for this one. Paths that end like an image, a script, a stylesheet or a font go without the header and are cached as your server says. If your server would answer `/index.php/x.css` with a page, that path has no header either, which is why the function above gives such a reader one article and not three. If you only refuse visitors and never read the header, set `FORWARD` to `false`, and pages are cached again too.
 
 ## Whom it refuses
 
@@ -96,13 +101,13 @@ The key is `VPNDETECTION_API_KEY` in the secret store `vpndetection_secrets`.
 | `TIMEOUT_MS` | `2500` | the longest a lookup may hold up a request |
 | `CACHE_TTL` | `3600` | how many seconds an answer is kept |
 
-`ALLOW_PATHS` looks at the path as it was sent. `/webhooks/..%2Fadmin` is checked although it starts with an allowed prefix, and `/webhooks/group%2Fproject` isn't.
+A path has to stay inside the prefix that `ALLOW_PATHS` names. `/webhooks/..%2Fadmin` is checked although it starts with an allowed prefix, and `/webhooks/group%2Fproject` isn't.
 
 ## Costs and failures
 
 An address costs you one lookup an hour in each Fastly location that serves it, however much it loads. Fastly bills the service's requests and compute time on top.
 
-If no answer comes within `TIMEOUT_MS`, or your quota is used up, the reader gets in and `error` says `network` or `quota_exceeded`. A misspelled setting switches the check off until it's right. `fastly log-tail` shows both, and a line for every visitor who fits `BLOCK`:
+If no answer comes within `TIMEOUT_MS`, or your quota is used up, the reader gets in, `error` says `network` or `quota_exceeded`, and that address isn't looked up again for ten seconds. A setting whose value makes no sense switches the check off until it's right, and so does a store that can't be read, `FAIL_CLOSED` or not. `fastly log-tail` shows all of it, and a line for every visitor who fits `BLOCK`:
 
 ```json
 {"vpndetection":"block","ip":"185.65.134.1","signals":["vpn"],"path":"/"}

@@ -6,11 +6,12 @@ import { CacheOverride } from 'fastly:cache-override';
 import { ConfigStore } from 'fastly:config-store';
 import { SecretStore } from 'fastly:secret-store';
 
-import { createCore } from 'vpndetection/middleware';
+import { VPNDetectionError, type ErrorKind } from 'vpndetection';
+import { createCore, type Lookup } from 'vpndetection/middleware';
 
 import { cachedFetch, type Store } from '../lib/cache.ts';
 import { createClient, onceEach } from '../lib/client.ts';
-import { isAllowed, parseSettings, type Env, type Parsed } from '../lib/config.ts';
+import { isAllowed, parseSettings, SETTINGS, type Env, type Parsed, type Settings } from '../lib/config.ts';
 import { RECORD_HEADER, headerValue, visitorRecord, withoutRecord } from '../lib/record.ts';
 import { refusal } from '../lib/refusal.ts';
 import { judge } from '../lib/rules.ts';
@@ -23,11 +24,7 @@ const API = 'vpndetection';
 const STORE = 'vpndetection';
 // Not STORE's name: Fastly refuses a service two stores of one name, though its local runtime takes them.
 const SECRETS = 'vpndetection_secrets';
-
-const SETTINGS = [
-    'VPNDETECTION_BASE_URL', 'BLOCK', 'ACTION', 'ALLOW_IPS', 'ALLOW_PATHS', 'BLOCK_MESSAGE', 'FAIL_CLOSED', 'FORWARD',
-    'TIMEOUT_MS', 'CACHE_TTL',
-];
+const KEY = 'VPNDETECTION_API_KEY';
 
 // What a page loads by the dozen, and Fastly is there to cache.
 const STATIC = /\.(?:avif|css|gif|ico|jpe?g|js|map|mp4|otf|png|svg|ttf|txt|webm|webp|woff2?|xml)$/i;
@@ -44,6 +41,9 @@ export async function handle(request: Request, ip: string): Promise<Response> {
         // A failure of our own never takes your site down.
         console.error('[vpndetection] letting a request through after an error:', err);
     }
+    // Compute tells your server nothing of who called, so this does, over whatever the visitor wrote.
+    headers.set('fastly-client-ip', ip);
+    headers.set('x-forwarded-for', [headers.get('x-forwarded-for'), ip].filter(Boolean).join(', '));
     const onward = new Request(request, { headers: headers });
     // A page made for one visitor must not be served to the next, so what carries a record is never cached.
     return headers.has(RECORD_HEADER)
@@ -64,12 +64,7 @@ async function check(request: Request, ip: string, headers: Headers): Promise<Re
     if (isAllowed(settings, ip, request.url)) {
         return undefined;
     }
-    const send = cachedFetch(pop, settings.apiKey, settings.cacheTtl, callApi, warn);
-    const client = createClient(settings, USER_AGENT, 1, send);
-    const core = createCore<string>({
-        client: client, timeoutMs: settings.timeoutMs, retries: 0, failClosed: settings.failClosed,
-    }, (address) => address);
-    const lookup = await core.evaluate(ip) ?? { blocked: false };
+    const lookup = await lookUp(ip, settings, warn);
     const verdict = judge(lookup, settings, warn);
     if (verdict.matched) {
         console.log(JSON.stringify({
@@ -84,6 +79,28 @@ async function check(request: Request, ip: string, headers: Headers): Promise<Re
         headers.set(RECORD_HEADER, headerValue(visitorRecord(lookup, verdict)));
     }
     return undefined;
+}
+
+// How long a visitor whose lookup failed isn't looked up again: a page brings dozens of files, and each would wait.
+const FAILED_S = 10;
+
+async function lookUp(ip: string, settings: Settings, warn: (message: string) => void): Promise<Lookup> {
+    const failed = `vpndetection/failed/${ip}`;
+    const kind = await pop.get(failed).catch(() => undefined);
+    if (kind !== undefined) {
+        const error = new VPNDetectionError(kind as ErrorKind, 'this visitor\'s last lookup failed, seconds ago');
+        return { ip: ip, error: error, blocked: settings.failClosed };
+    }
+    const send = cachedFetch(pop, settings.apiKey, settings.cacheTtl, callApi, warn);
+    const client = createClient(settings, USER_AGENT, 1, send);
+    const core = createCore<string>({
+        client: client, timeoutMs: settings.timeoutMs, retries: 0, failClosed: settings.failClosed,
+    }, (address) => address);
+    const lookup = await core.evaluate(ip) ?? { blocked: false };
+    if (lookup.error !== undefined) {
+        await pop.set(failed, lookup.error.kind, FAILED_S).catch(() => undefined);
+    }
+    return lookup;
 }
 
 // The cache of the Fastly location serving the visitor. Each request runs a fresh copy of this service, so it is the only
@@ -104,10 +121,9 @@ function callApi(input: RequestInfo | URL, init?: RequestInit): Promise<Response
 async function readSettings(): Promise<Parsed> {
     const env: Env = {};
     const store = new ConfigStore(STORE);
-    for (const name of SETTINGS) {
+    for (const name of SETTINGS.filter((setting) => setting !== KEY)) {
         env[name] = store.get(name) ?? undefined;
     }
-    const key = await new SecretStore(SECRETS).get('VPNDETECTION_API_KEY');
-    env['VPNDETECTION_API_KEY'] = key?.plaintext();
+    env[KEY] = (await new SecretStore(SECRETS).get(KEY))?.plaintext();
     return parseSettings(env);
 }
