@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 1.0.2 - 2026-12-28
+
+### Fixes
+
+- Check a path under an `ALLOW_PATHS` prefix that spells a dot or a slash with a look-alike, such as `/webhooks/%e2%80%a5/admin` or one with full-width dots: it was let through with no lookup, though some servers read `/admin` in it ([`70f86c5`](https://github.com/vpndetection-io/fastly-plugin/commit/70f86c53ae7950d65f6462a39971cb5aa8d008eb)), ([`8c8b0ce`](https://github.com/vpndetection-io/fastly-plugin/commit/8c8b0ce40bf0755e16a7a5f23051bc52ac9287c6))
+
 ## 1.0.1 - 2026-12-28
 
 ### Fixes
