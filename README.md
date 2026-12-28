@@ -74,9 +74,9 @@ Your server gets the header `X-VPNDetection` with JSON in it. Beside `result`, t
 | `ispproxy` | proxies that run in a datacenter on an internet provider's addresses, so they look like homes | a paid plan that includes it |
 | `smtp` | addresses with a mail server on them, which homes and phones hardly ever have | a paid plan that includes it |
 
-`BLOCK` takes them separated by commas. [Pricing](https://vpndetection.io/pricing?utm_source=readme&utm_medium=referral&utm_campaign=fastly-plugin) says which paid plan answers what. If your key doesn't answer one, it never matches, and the log says so.
+`BLOCK` takes them separated by commas. [Pricing](https://vpndetection.io/pricing?utm_source=readme&utm_medium=referral&utm_campaign=fastly-plugin) says which paid plan answers what. If your key doesn't answer one, it never matches.
 
-Two of these surprise people. `hosting` also means the services that call your site, such as a payment provider's webhooks, so allow their paths first. And `resproxy` and `mobproxy` can mean a family or a whole phone network with one proxy app somewhere in it. Watch them with `ACTION` on `log` before you refuse anybody for them. Readers on [iCloud Private Relay](https://docs.vpndetection.io/guides/relays?utm_source=readme&utm_medium=referral&utm_campaign=fastly-plugin) are only ever judged by `relay`, whatever else their address shows, and a search engine's crawler gets in when your key's answers have a `bot` object that vouches for it.
+Two of these surprise people. `hosting` also means the services that call your site, such as a payment provider's webhooks, so allow their paths first. And `resproxy` and `mobproxy` can mean a family or a whole phone network with one proxy app somewhere in it. Before you refuse anybody for them, set `ACTION` to `log` for a few days and have your server write down the `signals` it gets. Readers on [iCloud Private Relay](https://docs.vpndetection.io/guides/relays?utm_source=readme&utm_medium=referral&utm_campaign=fastly-plugin) are only ever judged by `relay`, whatever else their address shows, and a search engine's crawler gets in when your key's answers have a `bot` object that vouches for it.
 
 ## Settings
 
@@ -107,11 +107,7 @@ A path has to stay inside the prefix that `ALLOW_PATHS` names. `/webhooks/..%2Fa
 
 An address costs you one lookup an hour in each Fastly location that serves it, however much it loads. Fastly bills the service's requests and compute time on top.
 
-If no answer comes within `TIMEOUT_MS`, or your quota is used up, the reader gets in, `error` says `network` or `quota_exceeded`, and that address isn't looked up again for ten seconds. A setting whose value makes no sense switches the check off until it's right, and so does a store that can't be read, `FAIL_CLOSED` or not. `fastly log-tail` shows all of it, and a line for every visitor who fits `BLOCK`:
-
-```json
-{"vpndetection":"block","ip":"185.65.134.1","signals":["vpn"],"path":"/"}
-```
+If no answer comes within `TIMEOUT_MS`, or your quota is used up, the reader gets in, `error` says `network` or `quota_exceeded`, and that address isn't looked up again for ten seconds. A setting whose value makes no sense switches the check off until it's right, and so does a store that can't be read, `FAIL_CLOSED` or not. You notice both on your server, where pages come without the header.
 
 ## What it sends
 
