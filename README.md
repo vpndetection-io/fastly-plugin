@@ -3,7 +3,7 @@
 [![release](https://img.shields.io/github/v/release/vpndetection-io/fastly-plugin)](CHANGELOG.md)
 [![license](https://img.shields.io/github/license/vpndetection-io/fastly-plugin)](LICENSE)
 
-Put this Fastly Compute service in front of your site, and VPN and Tor visitors get a `403` at the edge while everybody else reaches your server with a header that says what they're behind. The answers come from the [VPNDetection](https://vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=fastly-plugin) API and stay in Fastly's cache for an hour.
+Put this Fastly Compute service in front of your site, and VPN and Tor visitors get a `403` at the edge. Everybody else reaches your server with a header that says what they're behind. The answers come from the [VPNDetection](https://vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=fastly-plugin) API and stay in Fastly's cache for an hour.
 
 Fastly can already tell a service a visitor's country, and it has a `proxyType` of its own for some addresses. What it doesn't have is which VPN service it is, when it was last seen there, homes and phones rented out as proxies, or a way to tell an iPhone's private relay from somebody hiding.
 
