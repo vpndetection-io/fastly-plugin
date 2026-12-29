@@ -1,7 +1,7 @@
 {
     "name": "vpndetection-fastly",
     "private": true,
-    "version": "1.0.2",
+    "version": "1.0.3",
     "description": "A Fastly Compute service that asks the VPNDetection API what each visitor is behind, and refuses or marks VPNs, Tor and proxies before your site sees them.",
     "type": "module",
     "license": "MIT",

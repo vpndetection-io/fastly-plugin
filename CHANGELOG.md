@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 1.0.3 - 2026-12-29
+
+### Fixes
+
+- Take vpndetection 6.5.1, which refuses a base URL that has an `@` past its host ([`42d12d5`](https://github.com/vpndetection-io/fastly-plugin/commit/42d12d599cf5b09f7ede6632b26057959f04a256))
+
 ## 1.0.2 - 2026-12-28
 
 ### Fixes
