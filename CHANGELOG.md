@@ -2,6 +2,13 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 1.0.4 - 2026-12-29
+
+### Fixes
+
+- Check more paths that can step out of `ALLOW_PATHS`, such as `/webhooks/..%ff/admin` or one with an invisible character between its dots. They were let through with no lookup, though some servers read `/admin` in them ([`129fada`](https://github.com/vpndetection-io/fastly-plugin/commit/129fadad49a4ac33fe3a7399fa0b1992789ad07a)) ([`7a9ba19`](https://github.com/vpndetection-io/fastly-plugin/commit/7a9ba19aae3b2c17b0e8e33abc865b043c3830d3)) ([`68377fa`](https://github.com/vpndetection-io/fastly-plugin/commit/68377fa45487ef1586626ad1fcf143fccf86662e)) ([`65fb8f3`](https://github.com/vpndetection-io/fastly-plugin/commit/65fb8f332ce196f4358f50642336e5447c642c02))
+- Name a `VPNDETECTION_BASE_URL` with an `@` in its path as a wrong setting. The vpndetection library refuses one since 6.5.1, which the last release took, and no visitor was checked ([`129fada`](https://github.com/vpndetection-io/fastly-plugin/commit/129fadad49a4ac33fe3a7399fa0b1992789ad07a))
+
 ## 1.0.3 - 2026-12-29
 
 ### Fixes
