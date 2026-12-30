@@ -2,6 +2,13 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 1.0.5 - 2026-12-30
+
+### Fixes
+
+- Look up more paths that can step out of `ALLOW_PATHS`, such as `/webhooks/..%E9admin`. They were let through with no lookup, though some servers read `/admin` or its parent folder in them ([`002c25c`](https://github.com/vpndetection-io/fastly-plugin/commit/002c25c3cfdf5d769edcd4d50872a92e194c2f2f), [`95c478d`](https://github.com/vpndetection-io/fastly-plugin/commit/95c478dda9725ead5a32deee1f73351ee53d32de), [`80c9d64`](https://github.com/vpndetection-io/fastly-plugin/commit/80c9d64881b70b5e254d0b3ec3c51099bcb3a5df))
+- Leave more ordinary names alone under `ALLOW_PATHS`. One such as `. notes.txt` or `5¥. Sale.pdf` was looked up, and its visitor could be refused ([`002c25c`](https://github.com/vpndetection-io/fastly-plugin/commit/002c25c3cfdf5d769edcd4d50872a92e194c2f2f), [`95c478d`](https://github.com/vpndetection-io/fastly-plugin/commit/95c478dda9725ead5a32deee1f73351ee53d32de), [`80c9d64`](https://github.com/vpndetection-io/fastly-plugin/commit/80c9d64881b70b5e254d0b3ec3c51099bcb3a5df))
+
 ## 1.0.4 - 2026-12-29
 
 ### Fixes
