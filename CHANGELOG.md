@@ -2,6 +2,14 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 1.0.7 - 2026-12-30
+
+### Fixes
+
+- Look up three more spellings of a path that can step out of `ALLOW_PATHS`, such as `/webhooks/.%80.%E9admin`. They were let through with no lookup, though some servers read the parent folder in them ([`056397b`](https://github.com/vpndetection-io/fastly-plugin/commit/056397bd11fb5fa3620eb3e48349c4da58afcac1), [`bc13d5d`](https://github.com/vpndetection-io/fastly-plugin/commit/bc13d5d07c6df3401e2ce390ab8ee6a172994dee))
+- Leave names of emoji written as `%ud83d%ude00` alone under `ALLOW_PATHS`. One such as `😀.😀.😀x.pdf` was looked up, and its visitor could be refused ([`056397b`](https://github.com/vpndetection-io/fastly-plugin/commit/056397bd11fb5fa3620eb3e48349c4da58afcac1), [`bc13d5d`](https://github.com/vpndetection-io/fastly-plugin/commit/bc13d5d07c6df3401e2ce390ab8ee6a172994dee))
+- Take a `VPNDETECTION_BASE_URL` with an empty login, such as `https://@api.example.com`. It was refused as one with an `@` in its path ([`056397b`](https://github.com/vpndetection-io/fastly-plugin/commit/056397bd11fb5fa3620eb3e48349c4da58afcac1), [`bc13d5d`](https://github.com/vpndetection-io/fastly-plugin/commit/bc13d5d07c6df3401e2ce390ab8ee6a172994dee))
+
 ## 1.0.6 - 2026-12-30
 
 ### Fixes
