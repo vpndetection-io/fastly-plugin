@@ -93,7 +93,7 @@ The key is `VPNDETECTION_API_KEY` in the secret store `vpndetection_secrets`.
 | --- | --- | --- |
 | `BLOCK` | `vpn,tor` | the signals to act on. Set to nothing, it acts on nobody |
 | `ACTION` | `block` | `block` refuses with a `403`, `log` lets the visitor in, marked |
-| `ALLOW_PATHS` | | path prefixes that are never checked, such as `/webhooks/, /robots.txt` |
+| `ALLOW_PATHS` | | path prefixes to skip, such as `/webhooks/, /robots.txt` |
 | `ALLOW_IPS` | | addresses and ranges that are never checked, such as `203.0.113.7, 2001:db8::/32` |
 | `BLOCK_MESSAGE` | | your own sentence for a refused visitor |
 | `FORWARD` | `true` | whether your server gets the answer |
@@ -102,6 +102,8 @@ The key is `VPNDETECTION_API_KEY` in the secret store `vpndetection_secrets`.
 | `CACHE_TTL` | `3600` | how many seconds an answer is kept |
 
 A path has to stay inside the prefix that `ALLOW_PATHS` names. `/webhooks/..%2Fadmin` is checked although it starts with an allowed prefix, and `/webhooks/group%2Fproject` isn't.
+
+If a request carries `X-Original-URL` or `X-Rewrite-URL`, your server may serve a different page. In that case `ALLOW_PATHS` doesn't skip the check. An address in `ALLOW_IPS` still goes through.
 
 ## Costs and failures
 
