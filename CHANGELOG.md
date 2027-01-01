@@ -2,6 +2,13 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 1.0.10 - 2027-01-01
+
+### Fixes
+
+- Check visitors on a path in `ALLOW_PATHS` when the request carries `X-Script-Name`, `SCRIPT_NAME` or `PATH_INFO`, which can send your server to another page. More ways to write a path that leaves an allowed folder are checked too. ([`9141c01`](https://github.com/vpndetection-io/fastly-plugin/commit/9141c012cb5055868fa99d2cca011150084fb445))
+- Fastly no longer caches what your server answers to a request with one of those headers, or with `X-Original-URL` or `X-Rewrite-URL`, so a page made for one visitor isn't served to the next. ([`9141c01`](https://github.com/vpndetection-io/fastly-plugin/commit/9141c012cb5055868fa99d2cca011150084fb445))
+
 ## 1.0.9 - 2026-12-31
 
 ### Fixes
