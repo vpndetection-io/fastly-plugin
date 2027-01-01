@@ -57,7 +57,7 @@ function free_articles(): int
 
 Your server gets the header `X-VPNDetection` with JSON in it. Beside `result`, the [API's answer](https://docs.vpndetection.io/api?utm_source=readme&utm_medium=referral&utm_campaign=fastly-plugin), there are `ip`, `matched` and `signals` for whether the visitor fits `BLOCK`, and `error` when no answer came. Whatever a visitor sends under that name, or one that PHP takes for the same, is deleted first. The visitor's own address is in `Fastly-Client-IP`, and last in `X-Forwarded-For`.
 
-**A page that carries the header isn't cached by Fastly**, because the next reader would get a page made for this one. Paths that end like an image, a script, a stylesheet or a font go without the header and are cached as your server says. If your server would answer `/index.php/x.css` with a page, that path has no header either, which is why the function above gives such a reader one article and not three. If you only refuse visitors and never read the header, set `FORWARD` to `false`, and pages are cached again too.
+**A page that carries the header isn't cached by Fastly**, because the next reader would get a page made for this one. Paths that end like an image, a script, a stylesheet or a font go without the header and are cached as your server says. If your server would answer `/index.php/x.css` with a page, that path has no header either, which is why the function above gives such a reader one article and not three. If you only refuse visitors and never read the header, set `FORWARD` to `false`, and pages are cached again too. A request with one of the headers that can send your server to another page, listed under Settings below, is the exception: Fastly doesn't cache what your site answers to it, and unless `FORWARD` is `false` it carries the visitor's header whatever file its address names.
 
 ## Whom it refuses
 
@@ -103,7 +103,7 @@ The key is `VPNDETECTION_API_KEY` in the secret store `vpndetection_secrets`.
 
 A path has to stay inside the prefix that `ALLOW_PATHS` names. `/webhooks/..%2Fadmin` is checked although it starts with an allowed prefix, and `/webhooks/group%2Fproject` isn't.
 
-If a request carries `X-Original-URL` or `X-Rewrite-URL`, your server may serve a different page. In that case `ALLOW_PATHS` doesn't skip the check. An address in `ALLOW_IPS` still goes through.
+If a request carries `X-Original-URL`, `X-Rewrite-URL`, `X-Script-Name`, `SCRIPT_NAME` or `PATH_INFO`, your server may serve a different page. In that case `ALLOW_PATHS` doesn't skip the check. An address in `ALLOW_IPS` still goes through.
 
 ## Costs and failures
 

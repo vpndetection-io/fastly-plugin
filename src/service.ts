@@ -11,7 +11,7 @@ import { createCore, type Lookup } from 'vpndetection/middleware';
 
 import { cachedFetch, type Store } from '../lib/cache.ts';
 import { createClient, onceEach } from '../lib/client.ts';
-import { isAllowed, parseSettings, SETTINGS, type Env, type Parsed, type Settings } from '../lib/config.ts';
+import { isAllowed, parseSettings, routesByHeader, SETTINGS, type Env, type Parsed, type Settings } from '../lib/config.ts';
 import { RECORD_HEADER, headerValue, visitorRecord, withoutRecord } from '../lib/record.ts';
 import { refusal } from '../lib/refusal.ts';
 import { judge } from '../lib/rules.ts';
@@ -43,8 +43,9 @@ export async function handle(request: Request, ip: string): Promise<Response> {
     }
     nameCaller(headers, ip);
     const onward = new Request(request, { headers: headers });
-    // A page made for one visitor must not be served to the next, so what carries a record is never cached.
-    return headers.has(RECORD_HEADER)
+    // A page made for one visitor must not be served to the next, so what carries a record is never cached, nor what a
+    // header may turn into another page, whatever file its address names.
+    return headers.has(RECORD_HEADER) || routesByHeader(headers.keys())
         ? fetch(onward, { backend: ORIGIN, cacheOverride: new CacheOverride('pass') })
         : fetch(onward, { backend: ORIGIN });
 }
@@ -86,7 +87,7 @@ async function check(request: Request, ip: string, headers: Headers): Promise<Re
             return new Response(refused.body, refused);
         }
     }
-    if (settings.forward && !STATIC.test(path)) {
+    if (settings.forward && (!STATIC.test(path) || routesByHeader(headers.keys()))) {
         headers.set(RECORD_HEADER, headerValue(visitorRecord(lookup, verdict)));
     }
     return undefined;

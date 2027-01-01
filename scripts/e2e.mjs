@@ -32,7 +32,7 @@ const api = await listen((req, res) => {
 });
 const site = await listen((req, res) => {
     res.writeHead(200, { 'content-type': 'application/json' });
-    res.end(JSON.stringify({ path: req.url, host: req.headers.host, visitor: req.headers['x-vpndetection'] ?? null, from: [req.headers['fastly-client-ip'], req.headers['x-forwarded-for']] }));
+    res.end(JSON.stringify({ path: req.url, host: req.headers.host, visitor: req.headers['x-vpndetection'] ?? null, from: [req.headers['fastly-client-ip'], req.headers['x-forwarded-for']], prefix: req.headers.script_name ?? null }));
 });
 
 async function listen(handler) {
@@ -108,6 +108,10 @@ try {
     assert.equal(lookups.length, 2, 'an IPv6 address\'s too');
 
     assert.equal((await (await plain.get('/logo.svg', VPN)).json()).visitor, null, 'what Fastly caches carries no record');
+    const routed = await visitorOf(await plain.get('/logo.svg', VPN, { 'X-Rewrite-URL': '/account' }));
+    assert.equal(routed?.ip, VPN, 'a page chosen by a routing header gets the visitor record');
+    const prefixed = await (await plain.get('/logo.svg', VPN, { SCRIPT_NAME: '/account' })).json();
+    assert.deepEqual([JSON.parse(prefixed.visitor).ip, prefixed.prefix], [VPN, '/account'], 'and the header reaches your site');
     assert.equal((await rules.get('/index.php/x.css', VPN)).status, 403, 'and is refused as any other path');
     lookups.length = 0;
     await rules.get('/health', '185.65.134.3');
@@ -116,6 +120,9 @@ try {
     }
     assert.equal(lookups.length, 0, 'an allowed path is not looked up');
     assert.equal((await rules.get('/health', VPN, { 'X-Rewrite-URL': '/status' })).status, 403);
+    for (const name of ['X-Script-Name', 'SCRIPT_NAME', 'PATH_INFO']) {
+        assert.equal((await rules.get('/health', VPN, { [name]: '/status' })).status, 403, name);
+    }
     // Fastly's runtime lacks some of what Node.js has, and an error here would let the visitor through.
     for (const path of ['/health/%C3%A9/%252e%252e%252Fadmin', '/health/%ef%bc%8e%ef%bc%8e/admin', '/health/.%c2%ad./admin', '/health/%uff0e%uff0e%ud83d%ude00admin']) {
         assert.equal((await rules.get(path, VPN)).status, 403, path);
