@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff.
 
+## 1.0.11 - 2027-01-02
+
+### Fixes
+
+- Check visitors who ask for `/assets../admin` when `ALLOW_PATHS` names `/assets`. A server that maps the path to a folder can open the one above it. A folder name further down that ends in two dots counts too, and so do more ways to end a path early, such as `/files/.%00x`. ([`510bf20`](https://github.com/vpndetection-io/fastly-plugin/commit/510bf2081e97896fab30e63d3bc616db9e6f5372)) ([`ee7331d`](https://github.com/vpndetection-io/fastly-plugin/commit/ee7331dc47757cf671e2f03f86a2a61485fafc11))
+
 ## 1.0.10 - 2027-01-01
 
 ### Fixes
